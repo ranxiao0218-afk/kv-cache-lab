@@ -120,7 +120,9 @@ class Decoder(nn.Module):
         self.head = nn.Linear(cfg.width, cfg.vocab, bias=False)
 
     @torch.inference_mode()
-    def forward(self, tokens: Tensor, cache: Optional[KVCache] = None) -> Tensor:
+    def forward(
+        self, tokens: Tensor, cache: Optional[KVCache] = None, *, last_only: bool = False
+    ) -> Tensor:
         if tokens.ndim != 2 or min(tokens.shape) < 1:
             raise ValueError("expected nonempty [batch, tokens]")
         batch, count = tokens.shape
@@ -148,6 +150,8 @@ class Decoder(nn.Module):
         for i, block in enumerate(self.blocks):
             layer_cache = cache.data[i] if cache is not None else None
             x = block(x, layer_cache, start, mask)
+        if last_only:
+            x = x[:, -1:]
         logits = self.head(self.norm(x))
         # Only publish the cursor after every layer has written successfully.
         if cache is not None:

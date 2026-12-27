@@ -29,12 +29,12 @@ def compare(prompt: int, steps: int, repeats: int, kv_heads: int) -> dict:
 
     def prefill():
         cache.reset()
-        model(prefix, cache)
+        model(prefix, cache, last_only=True)
 
     # Correctness is a prerequisite for timing. Check each step, not only the last.
     prefill()
-    reference = torch.cat([model(t)[:, -1:] for t in prefixes], dim=1)
-    actual = torch.cat([model(t, cache) for t in chunks], dim=1)
+    reference = torch.cat([model(t, last_only=True) for t in prefixes], dim=1)
+    actual = torch.cat([model(t, cache, last_only=True) for t in chunks], dim=1)
     torch.testing.assert_close(actual, reference, atol=1e-5, rtol=1e-4)
 
     def measure(cached):
@@ -44,7 +44,7 @@ def compare(prompt: int, steps: int, repeats: int, kv_heads: int) -> dict:
         state = cache if cached else None
         start = perf_counter_ns()
         for tokens in inputs:
-            model(tokens, state)
+            model(tokens, state, last_only=True)
         return (perf_counter_ns() - start) / 1e6 / steps
 
     # Warm both paths, then alternate order to reduce bias from CPU frequency changes.
@@ -90,6 +90,7 @@ def main():
                 "threads": torch.get_num_threads(),
                 "dtype": "float32",
                 "seed": 42,
+                "output_projection": "last position only for both paths",
                 "measurements": rows,
             },
             indent=2,

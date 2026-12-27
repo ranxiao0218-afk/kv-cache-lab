@@ -29,6 +29,15 @@ class DecoderTests(unittest.TestCase):
                     torch.testing.assert_close(actual, expected, rtol=1e-9, atol=1e-10)
                     self.assertEqual(cache.length, 11)
 
+    def test_last_only_keeps_the_full_prefix_in_cache(self):
+        cache = KVCache(self.model, 2, 11)
+        expected = self.model(self.ids)
+        for start, end in ((0, 5), (5, 11)):
+            actual = self.model(self.ids[:, start:end], cache, last_only=True)
+            torch.testing.assert_close(actual, expected[:, end - 1 : end])
+            self.assertEqual(cache.length, end)
+        self.assertEqual(self.model(self.ids, last_only=True).shape, (2, 1, self.cfg.vocab))
+
     def test_offset_mask(self):
         mask = causal_mask(3, 2, torch.device("cpu"))
         self.assertEqual(mask.int().tolist(), [[1, 1, 1, 1, 0], [1, 1, 1, 1, 1]])
