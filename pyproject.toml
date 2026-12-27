@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kv-cache-lab"
+version = "0.1.0"
+description = "Check incremental decoding against a full causal decoder in PyTorch"
+requires-python = ">=3.9"
+dependencies = ["torch>=2.2"]
+
+[tool.setuptools]
+packages = ["kv_lab"]
+
+[tool.ruff]
+line-length = 96
+target-version = "py39"
